@@ -1,8 +1,7 @@
-from hfr import Category
-
+import datetime
 from unittest.mock import patch
 
-import datetime
+from hfr import Category
 
 
 def cat_response(cat: int = 13, page: int = 1):

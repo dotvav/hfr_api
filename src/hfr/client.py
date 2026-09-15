@@ -314,9 +314,7 @@ class HFRClient:
             else "login_redirection.php?config=hfr.inc&referer_page=https%3A%2F%2Fforum.hardware.fr%2F"
         )
         redirect_url = (
-            redirect_path
-            if redirect_path.startswith("http")
-            else f"{self.base_url}/{redirect_path.lstrip('/')}"
+            redirect_path if redirect_path.startswith("http") else f"{self.base_url}/{redirect_path.lstrip('/')}"
         )
 
         # Step 2: Follow meta-refresh to commit session cookies (md_user, md_passs, md_id)
@@ -346,6 +344,7 @@ class HFRClient:
         user_resolver: Optional[bb.UserResolver] = None,
     ) -> Topic:
         """Fetch and parse a specific topic page."""
+
         def _fetch() -> Topic:
             topic = Topic(cat=cat, subcat=subcat, post=post)
             topic.load_page(
@@ -370,15 +369,11 @@ class HFRClient:
     ) -> list[Message]:
         """Fetch latest messages from a topic, optionally filtering by last_seen_msg_id."""
         resolver = user_resolver or self.user_resolver
-        topic = self.get_topic_page(
-            cat=cat, subcat=subcat, post=post, page=1, user_resolver=resolver
-        )
+        topic = self.get_topic_page(cat=cat, subcat=subcat, post=post, page=1, user_resolver=resolver)
         target_page = topic.max_page if topic.max_page > 0 else 1
 
         if target_page != 1:
-            topic = self.get_topic_page(
-                cat=cat, subcat=subcat, post=post, page=target_page, user_resolver=resolver
-            )
+            topic = self.get_topic_page(cat=cat, subcat=subcat, post=post, page=target_page, user_resolver=resolver)
 
         messages: list[Message] = []
         for date_key in sorted(topic.messages.keys()):
@@ -400,6 +395,7 @@ class HFRClient:
         user_resolver: Optional[bb.UserResolver] = None,
     ) -> Optional[Message]:
         """Directly fetch the message and its surrounding page using MesDiscussions numreponse."""
+
         def _fetch() -> Optional[Message]:
             self.ensure_authenticated()
             cat_str = str(cat)
@@ -415,9 +411,7 @@ class HFRClient:
                 subcat=int(subcat) if str(subcat).isdigit() else 0,
                 post=post,
             )
-            topic.parse_page_html(
-                resp.text, user_resolver=user_resolver or self.user_resolver
-            )
+            topic.parse_page_html(resp.text, user_resolver=user_resolver or self.user_resolver)
 
             # Lookup message by exact ID in parsed page
             str_id = str(msg_id)
@@ -447,9 +441,7 @@ class HFRClient:
 
         while current_id and current_id not in visited_ids and len(chain) < max_depth:
             visited_ids.add(current_id)
-            msg = self.get_post_by_id(
-                cat=cat, subcat=subcat, post=post, msg_id=current_id, user_resolver=user_resolver
-            )
+            msg = self.get_post_by_id(cat=cat, subcat=subcat, post=post, msg_id=current_id, user_resolver=user_resolver)
             if not msg:
                 break
             chain.append(msg)
@@ -470,6 +462,7 @@ class HFRClient:
         self, cat: int | str, subcat: int | str, post: int, page: int | str | None = None
     ) -> dict[str, str]:
         """Fetch hash_check, numrep, and form metadata required to submit a reply."""
+
         def _fetch() -> dict[str, str]:
             self.ensure_authenticated()
             cat_str = str(cat)
@@ -481,9 +474,7 @@ class HFRClient:
                 target_page = "1"
             else:
                 try:
-                    topic = self.get_topic_page(
-                        cat=int(cat_str), subcat=int(subcat_str), post=post, page=1
-                    )
+                    topic = self.get_topic_page(cat=int(cat_str), subcat=int(subcat_str), post=post, page=1)
                     target_page = str(topic.max_page)
                 except Exception:
                     target_page = "1"
@@ -495,7 +486,7 @@ class HFRClient:
             form = tree.xpath('//form[contains(@action, "bddpost.php")]')
             tokens: dict[str, str] = {}
             if form:
-                for inp in form[0].xpath('.//input | .//textarea'):
+                for inp in form[0].xpath(".//input | .//textarea"):
                     name = inp.get("name")
                     if name:
                         tokens[name] = inp.get("value") or inp.text or ""
@@ -540,9 +531,7 @@ class HFRClient:
             resp = self.session.post(
                 post_url,
                 data=payload,
-                headers={
-                    "Referer": f"{self.base_url}/forum2.php?config=hfr.inc&cat={cat}&subcat={subcat}&post={post}"
-                },
+                headers={"Referer": f"{self.base_url}/forum2.php?config=hfr.inc&cat={cat}&subcat={subcat}&post={post}"},
                 allow_redirects=True,
             )
 
@@ -558,10 +547,17 @@ class HFRClient:
 
                 # Check if HFR rendered the intermediate confirmation page ("Un ou plusieurs messages ont été postés...")
                 intermediate_form = tree.xpath('//form[contains(@action, "bddpost.php")]')
-                if intermediate_form and ("messages ont été postés pendant que vous" in body_text or "Attention :" in body_text):
-                    logger.info("Intermediate confirmation screen detected on topic %s#%s#%s; confirming post...", cat, subcat, post)
+                if intermediate_form and (
+                    "messages ont été postés pendant que vous" in body_text or "Attention :" in body_text
+                ):
+                    logger.info(
+                        "Intermediate confirmation screen detected on topic %s#%s#%s; confirming post...",
+                        cat,
+                        subcat,
+                        post,
+                    )
                     new_payload: dict[str, str] = {}
-                    for inp in intermediate_form[0].xpath('.//input | .//textarea'):
+                    for inp in intermediate_form[0].xpath(".//input | .//textarea"):
                         name = inp.get("name")
                         if name:
                             new_payload[name] = inp.get("value") or inp.text or ""
@@ -598,6 +594,7 @@ class HFRClient:
 
     def list_mps(self, page: int = 1, unread_only: bool = False) -> list[HFRPrivateMessage]:
         """Fetch and return private messages from inbox."""
+
         def _fetch() -> list[HFRPrivateMessage]:
             self.ensure_authenticated()
             url = f"{self.base_url}/forum1.php?config=hfr.inc&cat=prive&page={page}"
@@ -671,6 +668,7 @@ class HFRClient:
         user_resolver: Optional[bb.UserResolver] = None,
     ) -> Topic:
         """Fetch and parse a private message thread."""
+
         def _fetch() -> Topic:
             self.ensure_authenticated()
             url = f"{self.base_url}/forum2.php?config=hfr.inc&cat=prive&post={mp_id}&page={page}"
@@ -679,9 +677,7 @@ class HFRClient:
                 raise RuntimeError(f"Failed to fetch MP thread {mp_id} page {page}: HTTP {resp.status_code}")
 
             topic = Topic(cat=0, subcat=0, post=mp_id)
-            topic.parse_page_html(
-                resp.text, user_resolver=user_resolver or self.user_resolver
-            )
+            topic.parse_page_html(resp.text, user_resolver=user_resolver or self.user_resolver)
             return topic
 
         return self._execute_with_retry(
@@ -717,9 +713,7 @@ class HFRClient:
             resp = self.session.post(
                 post_url,
                 data=payload,
-                headers={
-                    "Referer": f"{self.base_url}/forum2.php?config=hfr.inc&cat=prive&post={mp_id}"
-                },
+                headers={"Referer": f"{self.base_url}/forum2.php?config=hfr.inc&cat=prive&post={mp_id}"},
                 allow_redirects=True,
             )
 
@@ -727,10 +721,14 @@ class HFRClient:
                 tree = lxml_html.fromstring(resp.text)
                 body_text = tree.xpath("//body")[0].text_content() if tree.xpath("//body") else resp.text
                 if "Afin de prevenir les tentatives de flood" in body_text:
-                    logger.error("Failed to reply to MP %s: HFR flood protection triggered (%s)", mp_id, body_text.strip())
+                    logger.error(
+                        "Failed to reply to MP %s: HFR flood protection triggered (%s)", mp_id, body_text.strip()
+                    )
                     return False
                 if "Une erreur est survenue" in body_text or "Erreur" in body_text and "Retour" in body_text:
-                    logger.error("Failed to reply to MP %s: HFR error page returned (%s)", mp_id, body_text.strip()[:200])
+                    logger.error(
+                        "Failed to reply to MP %s: HFR error page returned (%s)", mp_id, body_text.strip()[:200]
+                    )
                     return False
 
                 logger.info("Successfully posted reply to MP %s", mp_id)
@@ -744,10 +742,9 @@ class HFRClient:
             op_name=f"post_mp_reply(mp {mp_id} -> {recipient})",
         )
 
-    def search_wiki_smilies(
-        self, query: str, max_results: int = 15
-    ) -> list[SmileyResult]:
+    def search_wiki_smilies(self, query: str, max_results: int = 15) -> list[SmileyResult]:
         """Search HFR wiki custom smilies matching a keyword or smiley code/ID (e.g. 'koala', '[:aloy:2]', 'aloy:2')."""
+
         def _search() -> list[SmileyResult]:
             clean_query = query.strip()
             if clean_query.startswith("[:") and clean_query.endswith("]"):
@@ -785,6 +782,7 @@ class HFRClient:
 
     def get_smiley_keywords(self, smiley_code: str) -> list[str]:
         """Fetch all keywords/tags associated with a specific smiley code (e.g. '[:itm]', 'itm', '[:aloy:2]')."""
+
         def _get_keywords() -> list[str]:
             code = smiley_code.strip()
             if not code.startswith("[:"):
@@ -817,9 +815,7 @@ class HFRClient:
             op_name=f"get_smiley_keywords('{smiley_code}')",
         )
 
-    def search_wiki_smilies_detailed(
-        self, query: str, max_results: int = 15
-    ) -> list[SmileyResult]:
+    def search_wiki_smilies_detailed(self, query: str, max_results: int = 15) -> list[SmileyResult]:
         clean_query = query.strip()
         if clean_query.startswith("[:") and clean_query.endswith("]"):
             clean_query = clean_query[2:-1]
@@ -845,7 +841,7 @@ class HFRClient:
 
             raw_kw = inp.get("value", "").strip()
             keywords = [k for k in raw_kw.split(" ") if k]
-            
+
             # Find image node corresponding to this smiley
             img_nodes = tree.xpath(f'//img[@alt="{code}"]')
             url = img_nodes[0].get("src", "") if img_nodes else ""

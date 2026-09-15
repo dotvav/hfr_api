@@ -9,7 +9,6 @@ from lxml import html as lxml_html
 
 from .topic import Topic
 
-
 CATEGORY_ID_INT_TO_STR: Final = {
     1: "Hardware",
     16: "HardwarePeripheriques",
@@ -263,9 +262,7 @@ CATSUBCAT_ID_STR_TO_INT: Final = {
 }
 
 
-CATEGORY_TOPICS_PAGE_URL = (
-    "https://forum.hardware.fr/hfr/{str_id}/liste_sujet-{page}.htm"
-)
+CATEGORY_TOPICS_PAGE_URL = "https://forum.hardware.fr/hfr/{str_id}/liste_sujet-{page}.htm"
 
 
 class Category:
@@ -282,9 +279,7 @@ class Category:
     def load_page(self, page: int) -> dict:
         time.sleep(1)
 
-        url = str.format(
-            CATEGORY_TOPICS_PAGE_URL, str_id=CATEGORY_ID_INT_TO_STR[self.id], page=page
-        )
+        url = str.format(CATEGORY_TOPICS_PAGE_URL, str_id=CATEGORY_ID_INT_TO_STR[self.id], page=page)
 
         r = requests.get(
             url,
@@ -336,24 +331,28 @@ class Category:
             else:
                 # Has a subcategory — resolve it
                 if cat_str not in CATSUBCAT_ID_STR_TO_INT:
-                    warnings.append({
-                        "type": "unknown_category",
-                        "category": cat_str,
-                        "subcategory": subcat_str,
-                        "href": href,
-                    })
+                    warnings.append(
+                        {
+                            "type": "unknown_category",
+                            "category": cat_str,
+                            "subcategory": subcat_str,
+                            "href": href,
+                        }
+                    )
                     continue
                 subcat_map = CATSUBCAT_ID_STR_TO_INT[cat_str]
                 if subcat_str in subcat_map:
                     subcat_id = subcat_map[subcat_str]
                 else:
                     subcat_id = 0
-                    warnings.append({
-                        "type": "unknown_subcategory",
-                        "category": cat_str,
-                        "subcategory": subcat_str,
-                        "href": href,
-                    })
+                    warnings.append(
+                        {
+                            "type": "unknown_subcategory",
+                            "category": cat_str,
+                            "subcategory": subcat_str,
+                            "href": href,
+                        }
+                    )
 
             case7 = topic_row.xpath('.//td[contains(@class, "sujetCase7")]')
             nb_messages = int(case7[0].text_content()) if case7 else 0

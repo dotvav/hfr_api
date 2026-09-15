@@ -1,12 +1,9 @@
 import json
-import sys
-from enum import Enum
-from pathlib import Path
 from typing import Optional
 
 import typer
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TimeRemainingColumn
+from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
 
 from .topic import Topic
 
@@ -61,11 +58,11 @@ def dump(
                 BarColumn(),
                 TextColumn("{task.percentage:>3.0f}%"),
                 TimeRemainingColumn(),
-                console=err_console
+                console=err_console,
             ) as progress:
                 task = progress.add_task(f"[cyan]Downloading {topic.max_page} pages...", total=topic.max_page)
-                progress.update(task, completed=1) # We already have page 1
-                
+                progress.update(task, completed=1)  # We already have page 1
+
                 for p in range(2, topic.max_page + 1):
                     topic.load_page(p)
                     progress.update(task, advance=1)
@@ -76,14 +73,16 @@ def dump(
         for date_str, messages_by_id in topic.messages.items():
             for msg_id, message in messages_by_id.items():
                 data["messages"].append(message.to_dict())
-        
+
         # Output
         if output == "-":
             console.print_json(data=data)
         else:
             with open(output, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
-            err_console.print(f"[bold green]Successfully wrote {len(data['messages'])} messages to {output}[/bold green]")
+            err_console.print(
+                f"[bold green]Successfully wrote {len(data['messages'])} messages to {output}[/bold green]"
+            )
 
     except Exception as e:
         err_console.print(f"[bold red]Error:[/bold red] {e}")

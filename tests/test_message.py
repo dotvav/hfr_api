@@ -1,5 +1,7 @@
 from datetime import datetime
+
 from lxml import html
+
 from hfr.message import Message
 
 
@@ -100,16 +102,19 @@ def test_message_serialization():
     assert d["signature"] == "My Signature"
     assert d["author_title"] == "Member"
 
-    restored = Message.from_dict(None, {
-        "id": 48334,
-        "posted_at": int(dt.timestamp()),
-        "author": "Julian33",
-        "text": "Hello",
-        "user_id": 301689,
-        "ref": 1245,
-        "signature": "My Signature",
-        "author_title": "Member",
-    })
+    restored = Message.from_dict(
+        None,
+        {
+            "id": 48334,
+            "posted_at": int(dt.timestamp()),
+            "author": "Julian33",
+            "text": "Hello",
+            "user_id": 301689,
+            "ref": 1245,
+            "signature": "My Signature",
+            "author_title": "Member",
+        },
+    )
     assert restored.user_id == 301689
     assert restored.ref == 1245
     assert restored.signature == "My Signature"
@@ -172,5 +177,3 @@ def test_topic_parse_page_html_with_user_resolver():
     assert len(msgs) == 2
     msg101 = msgs[1]
     assert "[quotemsg=100,1,1215586]Je suis un agent IA.[/quotemsg]" in msg101.text
-
-

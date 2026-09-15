@@ -1,6 +1,8 @@
 """BB code handling"""
 
-from typing import Any, Callable, Optional, Union
+import re
+from dataclasses import dataclass
+from typing import Callable, Optional, Union
 
 from lxml import html as lxml_html
 
@@ -131,9 +133,7 @@ def convert_inline_tags(element, context: dict | None = None) -> str:
                 converted_content = convert_inline_tags(content, new_context)
                 if converted_content and converted_content[-1] == "\n":
                     converted_content = converted_content[:-1]
-                result.append(
-                    f"[{bb_tag}{bb_details}]{converted_content}[/{bb_tag}]"
-                )
+                result.append(f"[{bb_tag}{bb_details}]{converted_content}[/{bb_tag}]")
         elif tag == "div":
             # Recurse into divs (e.g. spoiler content divs, clear divs)
             # Skip "clear" divs that just contain whitespace
@@ -194,10 +194,57 @@ def format_author_quote(author: str, text: str) -> str:
     return f"[quote={author}]{clean_text}[/quote]"
 
 
+@dataclass
+class ParsedQuote:
+    message_id: Optional[int] = None
+    ref: int = 1
+    user_id: int = 0
+    author: Optional[str] = None
+    text: str = ""
+
+
+def parse_quotes(bbcode_text: str) -> list[ParsedQuote]:
+    """Parse quote tags ([quotemsg=...] and [quote=...]) from BBCode text."""
+    results: list[ParsedQuote] = []
+    # Match [quotemsg=ID,ref,user_id] or [quotemsg=ID]
+    quotemsg_pattern = re.compile(
+        r"\[quotemsg=(\d+)(?:,(\d+))?(?:,(\d+))?\](.*?)\[/quotemsg\]",
+        re.DOTALL | re.IGNORECASE,
+    )
+    for match in quotemsg_pattern.finditer(bbcode_text):
+        msg_id = int(match.group(1)) if match.group(1) else None
+        ref = int(match.group(2)) if match.group(2) else 1
+        user_id = int(match.group(3)) if match.group(3) else 0
+        content = match.group(4).strip()
+        results.append(
+            ParsedQuote(
+                message_id=msg_id,
+                ref=ref,
+                user_id=user_id,
+                text=content,
+            )
+        )
+
+    # Match simple author quotes: [quote=Pseudo]...[/quote]
+    quote_pattern = re.compile(
+        r"\[quote=([^\]]+)\](.*?)\[/quote\]",
+        re.DOTALL | re.IGNORECASE,
+    )
+    for match in quote_pattern.finditer(bbcode_text):
+        author = match.group(1).strip()
+        content = match.group(2).strip()
+        results.append(
+            ParsedQuote(
+                author=author,
+                text=content,
+            )
+        )
+
+    return results
+
+
 def extract_parent_quote_ids(bbcode_text: str) -> list[int]:
     """Extract referenced message IDs from [quotemsg=ID,...] BBCode tags in text."""
-    import re
-
     pattern = re.compile(r"\[quotemsg=(\d+)", re.IGNORECASE)
     matches = pattern.findall(bbcode_text)
     ids: list[int] = []
@@ -210,8 +257,6 @@ def extract_parent_quote_ids(bbcode_text: str) -> list[int]:
             pass
     return ids
 
-
-import re
 
 EMOJI_PATTERN = re.compile(
     r"("
@@ -258,4 +303,3 @@ def emoji_to_cdn_bb(text: str) -> str:
         return f"[img]{url}[/img]"
 
     return EMOJI_PATTERN.sub(_replace, text)
-

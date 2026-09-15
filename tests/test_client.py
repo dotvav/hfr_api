@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hfr.client import HFRClient, HFRPrivateMessage, SmileyResult
+from hfr.client import HFRClient
 
 
 @pytest.fixture
@@ -230,7 +230,9 @@ def test_client_user_id_property(mock_session, tmp_path: Path):
 
 def test_client_user_id_html_fallback(mock_session):
     client = HFRClient(username="Golemini", password="pwd")
-    mock_resp = MagicMock(status_code=200, text='<a href="/forum1.php?config=hfr.inc&amp;reinit=1&amp;user=1215586">Reset</a>')
+    mock_resp = MagicMock(
+        status_code=200, text='<a href="/forum1.php?config=hfr.inc&amp;reinit=1&amp;user=1215586">Reset</a>'
+    )
     mock_session.get.return_value = mock_resp
     assert client.user_id == 1215586
 
@@ -240,7 +242,7 @@ def test_load_cookies_stale_user_purged(tmp_path: Path):
     cookies_path.write_text(json.dumps({"md_user": "OldUser", "md_passs": "secret"}))
 
     # Initializing with different user should purge stale cookie file
-    client = HFRClient(username="NewUser", password="pwd", cookies_path=cookies_path)
+    _ = HFRClient(username="NewUser", password="pwd", cookies_path=cookies_path)
     assert not cookies_path.exists()
 
 
@@ -299,5 +301,44 @@ def test_list_mps_retry_on_timeout(mock_session):
         assert mock_reset.call_count == 1
 
 
+def test_get_quote_chain():
+    client = HFRClient(username="test", password="pwd")
+    with patch.object(client, "ensure_authenticated"):
+        # Post 2 quotes post 1, post 1 has no quotes
+        msg1_html = """
+        <html><body><h3>Topic</h3>
+        <table class="messagetable">
+          <tr>
+            <td class="messCase1"><b class="s2">Alice</b><a rel="nofollow" href="#t100">#</a></td>
+            <td class="messCase2">
+              <div class="toolbar"><div class="left">Posté le 29-08-2026 à 10:00:00</div></div>
+              <div id="para100">Initial message</div>
+            </td>
+          </tr>
+        </table></body></html>
+        """
+        msg2_html = """
+        <html><body><h3>Topic</h3>
+        <table class="messagetable">
+          <tr>
+            <td class="messCase1"><b class="s2">Bob</b><a rel="nofollow" href="#t200">#</a></td>
+            <td class="messCase2">
+              <div class="toolbar"><div class="left">Posté le 29-08-2026 à 11:00:00</div></div>
+              <div id="para200">
+                <table class="citation"><tr><td><b class="s1"><a href="#t100">Alice a écrit :</a></b><br/><p>Initial message</p></td></tr></table>
+                My reply
+              </div>
+            </td>
+          </tr>
+        </table></body></html>
+        """
+        mock_resp1 = MagicMock(status_code=200, text=msg2_html)
+        mock_resp2 = MagicMock(status_code=200, text=msg1_html)
+        client.session.get = MagicMock(side_effect=[mock_resp1, mock_resp2])
 
-
+        chain = client.get_quote_chain(cat=13, subcat=430, post=555, msg_id=200, max_depth=5)
+        assert len(chain) == 2
+        assert chain[0].author == "Bob"
+        assert chain[0].id == "200"
+        assert chain[1].author == "Alice"
+        assert chain[1].id == "100"

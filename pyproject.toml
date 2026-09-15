@@ -27,19 +27,39 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "pytest",
-    "pytest-asyncio",
-    "pytest-cov",
-    "syrupy",
+    "mypy>=1.15.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.9.0",
+    "syrupy>=4.0.0",
+    "types-requests>=2.32.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest",
-    "pytest-asyncio",
-    "pytest-cov",
-    "syrupy",
+    "mypy>=1.15.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.9.0",
+    "syrupy>=4.0.0",
+    "types-requests>=2.32.0",
 ]
+
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hfr"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_unused_configs = true
+ignore_missing_imports = true

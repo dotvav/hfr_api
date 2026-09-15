@@ -1,16 +1,17 @@
 from hfr import bb
 
+
 def test_html_to_bb_basic():
     assert bb.html_to_bb("<strong>x</strong>") == "[b]x[/b]"
     assert bb.html_to_bb("<em>x</em>") == "[i]x[/i]"
-    assert bb.html_to_bb("<span class=\"u\">x</span>") == "[u]x[/u]"
+    assert bb.html_to_bb('<span class="u">x</span>') == "[u]x[/u]"
     assert bb.html_to_bb("<strike>x</strike>") == "[strike]x[/strike]"
-    assert bb.html_to_bb("<a href=\"x\">y</a>") == "[url=x]y[/url]"
-    assert bb.html_to_bb("<img src=\"x\" alt=\"y\"/>") == "[img]x[/img]"
-    assert bb.html_to_bb("<img src=\"x\" alt=\":o\"/>") == ":o"
-    assert bb.html_to_bb("<img src=\"x\" alt=\"[:y]\"/>") == "[:y]"
+    assert bb.html_to_bb('<a href="x">y</a>') == "[url=x]y[/url]"
+    assert bb.html_to_bb('<img src="x" alt="y"/>') == "[img]x[/img]"
+    assert bb.html_to_bb('<img src="x" alt=":o"/>') == ":o"
+    assert bb.html_to_bb('<img src="x" alt="[:y]"/>') == "[:y]"
     assert bb.html_to_bb("<ul><li> x</li></ul>") == "[*] x"
-    assert bb.html_to_bb("<a href=\"mailto:lolcat@lol.cat\">") == "[email]lolcat@lol.cat[/email]"
+    assert bb.html_to_bb('<a href="mailto:lolcat@lol.cat">') == "[email]lolcat@lol.cat[/email]"
 
 
 def test_html_to_bb_advanced():
@@ -77,11 +78,20 @@ def test_format_author_quote():
 
 def test_emoji_to_cdn_bb():
     # Simple emoji
-    assert bb.emoji_to_cdn_bb("Super ! 🚀") == "Super ! [img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f680.png[/img]"
+    assert (
+        bb.emoji_to_cdn_bb("Super ! 🚀")
+        == "Super ! [img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f680.png[/img]"
+    )
     # Modifier / Skin tone
-    assert bb.emoji_to_cdn_bb("👍🏽") == "[img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f44d-1f3fd.png[/img]"
+    assert (
+        bb.emoji_to_cdn_bb("👍🏽")
+        == "[img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f44d-1f3fd.png[/img]"
+    )
     # Zero Width Joiner sequence
-    assert bb.emoji_to_cdn_bb("👨‍💻") == "[img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f468-200d-1f4bb.png[/img]"
+    assert (
+        bb.emoji_to_cdn_bb("👨‍💻")
+        == "[img]https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f468-200d-1f4bb.png[/img]"
+    )
     # Plain text untouched
     assert bb.emoji_to_cdn_bb("Texte sans emoji") == "Texte sans emoji"
 
@@ -112,3 +122,27 @@ def test_html_to_bb_author_quote_without_msg_id():
     res = bb.html_to_bb(html_input)
     assert res == "[quote=Golemini]Citation nommée manuelle[/quote]"
 
+
+def test_parse_quotes_and_extract_ids():
+    text = (
+        "[quotemsg=75205063,1252,256366]Hello from post 1[/quotemsg]\n"
+        "Some commentary\n"
+        "[quotemsg=75205000,10,0]Second quote[/quotemsg]\n"
+        "[quote=Anonymous]Third quote[/quote]"
+    )
+    quotes = bb.parse_quotes(text)
+    assert len(quotes) == 3
+    assert quotes[0].message_id == 75205063
+    assert quotes[0].ref == 1252
+    assert quotes[0].user_id == 256366
+    assert quotes[0].text == "Hello from post 1"
+
+    assert quotes[1].message_id == 75205000
+    assert quotes[1].ref == 10
+    assert quotes[1].user_id == 0
+
+    assert quotes[2].author == "Anonymous"
+    assert quotes[2].text == "Third quote"
+
+    ids = bb.extract_parent_quote_ids(text)
+    assert ids == [75205063, 75205000]

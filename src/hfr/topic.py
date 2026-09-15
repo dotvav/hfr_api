@@ -44,7 +44,7 @@ class Topic:
         self.max_page = max_page
         self.max_date = max_date
         self.sticky = sticky
-        self.messages = dict()
+        self.messages: dict[str, SortedDict[str, Message]] = {}
 
     @property
     def id(self) -> str:
@@ -68,7 +68,7 @@ class Topic:
         max_page = max(page, self.max_page, 1)
         pages_rows = tree.xpath('//tr[contains(@class, "fondForum2PagesHaut")]')
         if pages_rows:
-            for el in pages_rows[0].xpath('.//a | .//b | .//span'):
+            for el in pages_rows[0].xpath(".//a | .//b | .//span"):
                 text = el.text_content().strip()
                 if text.isdigit() and int(text) > max_page:
                     max_page = int(text)
@@ -208,18 +208,23 @@ class Topic:
         }
 
     @classmethod
-    def from_dict(cls, data: dict):
+    def from_dict(cls, data: dict) -> "Topic":
         if "topic_id" in data:
             (cat, subcat, post) = str.split(data["topic_id"], "#")
             return cls(
-                cat, subcat, post, data["title"], data["max_page"], data["max_date"]
+                int(cat),
+                int(subcat),
+                int(post),
+                data.get("title", ""),
+                data.get("max_page", 0),
+                data.get("max_date", "1970-01-01"),
             )
         else:
             return cls(
-                data["cat"],
-                data["subcat"],
-                data["post"],
-                data["title"],
-                data["max_page"],
-                data["max_date"],
+                int(data["cat"]),
+                int(data["subcat"]),
+                int(data["post"]),
+                data.get("title", ""),
+                data.get("max_page", 0),
+                data.get("max_date", "1970-01-01"),
             )
