@@ -154,20 +154,31 @@ print(f"Tags for [:itm]: {', '.join(tags)}")
 
 ## CLI Overview
 
-Retrieve metadata or dump thread contents directly from your shell:
+Interact with the forum directly from your terminal:
 
 ```bash
-# Get topic summary metadata
+# Browse categories & topics
+hfr categories
+hfr category 13 --page 1
+
+# Inspect and dump topic content
 hfr info 13 432 73768
-
-# Dump page 1 to JSON file
-hfr dump 13 432 73768 page1.json --page 1
-
-# Stream topic to stdout and filter with jq
 hfr dump 13 432 73768 - --page 1 | jq '.messages[] | {author: .author, text: .text}'
+
+# Unroll parent citation trees
+hfr quote-chain 13 432 73768 75205063 --max-depth 5
+
+# Session authentication & posting
+hfr auth login --username my_bot
+hfr reply 13 432 73768 "Super découverte ! 🚀 [:jap:]" --dry-run
+
+# Private messaging & wiki smilies
+hfr mp list --unread-only
+hfr smiley search koala --detailed
 ```
 
 See the [**CLI Guide**](docs/CLI.md) for full options and piping examples.
+
 
 ---
 
