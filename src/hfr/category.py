@@ -4,7 +4,7 @@ import time
 from datetime import datetime
 from typing import Final
 
-import requests
+from curl_cffi import requests
 from lxml import html as lxml_html
 
 from .topic import Topic

@@ -305,9 +305,8 @@ class HFRClient:
             return False
 
         # Extract redirect URL from <meta http-equiv="Refresh" content="1; url=...">
-        import re
-
         match = re.search(r'url=([^\s"\'>]+)', resp1.text, re.IGNORECASE)
+
         redirect_path = (
             match.group(1)
             if match

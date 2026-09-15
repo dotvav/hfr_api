@@ -17,7 +17,7 @@ class MockResponse:
 
 def test_load_page():
     with patch(
-        "requests.get",
+        "hfr.category.requests.get",
         return_value=MockResponse(status=200, text=cat_response(cat=13, page=1)),
     ):
         cat13 = Category(13)

@@ -6,7 +6,7 @@ import time
 from datetime import date, datetime
 from typing import Any, Optional
 
-import requests
+from curl_cffi import requests
 from lxml import html as lxml_html
 from sortedcontainers import SortedDict
 
