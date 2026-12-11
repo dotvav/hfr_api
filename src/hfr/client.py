@@ -98,15 +98,14 @@ class HFRClient:
         user_resolver: Optional[bb.UserResolver] = None,
         max_retries: int = 3,
         initial_backoff: float = 0.5,
+        impersonate: str = "chrome",
     ) -> None:
         self.username = username
         self.password = password
         self.cookies_path = Path(cookies_path) if cookies_path else None
         self.base_url = base_url.rstrip("/")
-        self.user_agent = (
-            user_agent
-            or "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-        )
+        self.user_agent = user_agent
+        self.impersonate = impersonate
         self.user_resolver = user_resolver
         self.max_retries = max_retries
         self.initial_backoff = initial_backoff
@@ -116,13 +115,13 @@ class HFRClient:
 
     def _create_session(self) -> cffi_requests.Session:
         """Create and configure a new curl_cffi session."""
-        session = cffi_requests.Session(impersonate="chrome124")
-        session.headers.update(
-            {
-                "User-Agent": self.user_agent,
-                "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
-            }
-        )
+        session = cffi_requests.Session(impersonate=self.impersonate)  # type: ignore[arg-type]
+        headers = {
+            "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+        }
+        if self.user_agent:
+            headers["User-Agent"] = self.user_agent
+        session.headers.update(headers)
         return session
 
     def reset_session(self) -> None:

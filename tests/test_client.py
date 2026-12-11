@@ -27,6 +27,29 @@ def test_hfr_client_initialization(tmp_path: Path):
     assert client.username == "test_bot"
     assert client.password == "secret_password"
     assert client.cookies_path == cookies_path
+    assert client.impersonate == "chrome"
+    assert client.user_agent is None
+
+
+def test_hfr_client_session_impersonate_and_user_agent():
+    with patch("hfr.client.cffi_requests.Session") as mock_cls:
+        session = MagicMock()
+        mock_cls.return_value = session
+        HFRClient(username="test_bot", password="secret_password")
+        mock_cls.assert_called_once_with(impersonate="chrome")
+        session.headers.update.assert_called_once_with({"Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7"})
+
+    with patch("hfr.client.cffi_requests.Session") as mock_cls:
+        session = MagicMock()
+        mock_cls.return_value = session
+        HFRClient(username="test_bot", password="secret_password", user_agent="CustomUA/1.0", impersonate="chrome136")
+        mock_cls.assert_called_once_with(impersonate="chrome136")
+        session.headers.update.assert_called_once_with(
+            {
+                "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+                "User-Agent": "CustomUA/1.0",
+            }
+        )
 
 
 def test_hfr_client_is_logged_in(mock_session):

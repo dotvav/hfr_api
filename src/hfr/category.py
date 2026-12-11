@@ -283,10 +283,9 @@ class Category:
 
         r = requests.get(
             url,
+            impersonate="chrome",
             headers={
-                "Accept": "text/html",
-                "Accept-Encoding": "gzip, deflate, br, zstd",
-                "User-Agent": "HFRTopicSummarizer",
+                "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
             },
         )
         html_text = r.text

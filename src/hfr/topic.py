@@ -170,17 +170,17 @@ class Topic:
         user_resolver: Optional[bb.UserResolver] = None,
     ) -> dict:
         url = f"https://forum.hardware.fr/forum2.php?config=hfr.inc&cat={self.cat}&subcat={self.subcat}&post={self.post}&page={page}"
-        headers = {
-            "Accept": "text/html",
-            "Accept-Encoding": "gzip, deflate, br, zstd",
-            "User-Agent": "HFRTopicSummarizer",
-        }
-
         if session is not None:
             r = session.get(url)
         else:
             time.sleep(0.5)
-            r = requests.get(url, headers=headers)
+            r = requests.get(
+                url,
+                impersonate="chrome",
+                headers={
+                    "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+                },
+            )
 
         if r.status_code != 200:
             raise RuntimeError(

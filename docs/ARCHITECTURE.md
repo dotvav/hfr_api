@@ -63,10 +63,10 @@ flowchart TD
 ### 2.1 Browser Impersonation (`curl_cffi`)
 Forum protections and modern Web Application Firewalls (WAFs) reject standard Python `requests` or `urllib` signatures due to missing TLS fingerprints (JA3/JA4) and HTTP/2 pseudo-headers. 
 
-`hfr-api` utilizes [`curl_cffi.requests.Session(impersonate="chrome124")`](file:///home/roukine/workspaces/HFR/src/hfr/client.py#L117-L126) for all authenticated actions:
+`hfr-api` utilizes [`curl_cffi.requests.Session(impersonate="chrome")`](file:///home/roukine/workspaces/HFR/src/hfr/client.py#L117-L130) for all authenticated actions:
 - Authentic TLS ClientHello extension order and cipher suites.
 - HTTP/2 stream multiplexing and header compression.
-- Accurate default headers (`User-Agent`, `Accept-Language: fr-FR,fr;q=0.9...`).
+- Consistent browser-matched default headers from `curl_cffi` (without hardcoded `User-Agent` mismatch) plus `Accept-Language: fr-FR,fr;q=0.9...`.
 
 ### 2.2 Transparent Session Reset & Exponential Backoff
 Long-running applications (such as monitoring daemons, webhooks, or automation agents) frequently encounter dropped keep-alive sockets or stale TCP connections from upstream load balancers. 
